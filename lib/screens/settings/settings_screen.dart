@@ -339,7 +339,8 @@ class _BackupSectionState extends State<_BackupSection> {
       return null;
     }
     final file = await backup.getFile();
-    return await file.exists() ? file : null;
+    if (!await file.exists()) return null;
+    return file;
   }
 
   @override
