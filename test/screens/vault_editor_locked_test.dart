@@ -39,7 +39,15 @@ void main() {
       of: find.text('Simpan'),
       matching: find.byWidgetPredicate((w) => w is FilledButton),
     );
-    await tester.scrollUntilVisible(simpanFinder, 200);
+    await tester.scrollUntilVisible(
+      simpanFinder,
+      200,
+      // Scrollable bawaan match ke Scrollable tiap TextField juga.
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
     final save = tester.widget<FilledButton>(simpanFinder);
     expect(save.onPressed, isNull);
 
