@@ -34,7 +34,12 @@ void main() {
     expect(find.text('Kembali ke brankas'), findsOneWidget);
 
     final save = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Simpan'),
+      // FilledButton.icon membuat subclass _FilledButtonWithIcon, jadi
+      // byType(FilledButton) tidak cocok — pakai predikat subtype.
+      find.widgetWithText(
+        find.byWidgetPredicate((w) => w is FilledButton),
+        'Simpan',
+      ),
     );
     expect(save.onPressed, isNull);
 
