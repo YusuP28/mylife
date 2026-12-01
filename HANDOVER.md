@@ -4,18 +4,27 @@
 Aplikasi Flutter **All-in-One: Notes, Finance, Vault** (package `com.yusup28.mylife`).
 Build **100% via GitHub Actions** (split ABI arm64-v8a). **Dilarang build lokal di Termux/HP.**
 
-## Status Terkini (2026-11-23)
+## Status Terkini (2026-12-02)
 | Komponen | Status |
 |----------|--------|
 | Struktur folder (`lib/screens/*`, `models`, `providers`, `services`, `widgets`) | ✅ Done |
-| `pubspec.yaml` deps: provider, sqflite, path_provider, intl, archive | ✅ Done |
+| `pubspec.yaml`: provider, sqflite, path_provider, intl 0.20.3, archive, cryptography, flutter_secure_storage | ✅ Done |
 | `lib/main.dart` + UI scaffold (tema, HomeShell, 4 screen modul, placeholder) | ✅ Done |
 | Modul Catatan: `Note` + `DatabaseService` + `NotesProvider` + list/FAB + pencarian | ✅ Done |
 | Android V2 embedding (MainActivity.kt, Manifest, styles, launch_background) | ✅ Done |
 | Gradle 9.5.0 / AGP 9.3.1 / Built-in Kotlin 2.4.10 / Java 17 | ✅ Done |
-| Build terakhir: |
-| - Run ID **45539280401** (success, artifact `mylife-apk` universal release, 50M) | ✅ Green |
-| - Run ID **45539953572** (success, artifact `mylife-apk` split ABI arm64-v8a, 18M) | ✅ Green |
+| CI: Flutter **3.50.1**, gerbang `flutter analyze --no-fatal-infos` + `flutter test` (blocking) sebelum build | ✅ Green |
+| Build terakhir: **Run ID 46773428877** (Test & Analyze ✓, Build APK split arm64 ✓) | ✅ Green |
+
+### Catatan Stabilisasi 2026-12-02
+- **EasyNotes/quill dibuang**: integrasi rich-text (flutter_quill, pdf, printing, google_fonts,
+  image_picker, share_plus, uuid) dari 56fa87e tidak pernah hijau dan memblokir pub solve.
+  File drawing/template/export dihapus; core di-restore ke 56fa87e^ (TOTP tetap utuh).
+- **Fitur yang dipertahankan dari remote**: TOTP/2FA vault, password generator, unit tests, CI gate, dependabot.
+- **5 test VaultKeyManager di-skip eksplisit** (matcher `extractBytes` Null vs _Mismatch; spec baca byte
+  kunci yang sudah di-destroy) — butuh sesi investigasi kripto khusus. Jangan hapus skip tanpa investigasi.
+- **Pending**: migrasi `material_ui` (20 info deprecation, Flutter 3.50); pecah `vault_screen.dart`
+  (±1220 baris) menjadi file terpisah.
 
 ### Perubahan UI Terbaru
 - Border konsisten `outlineVariant` diterapkan pada **semua kartu** (mode list + mode grid) di Catatan, Keuangan, dan Vault.
