@@ -39,7 +39,7 @@ void main() {
       expect(VaultItem.parseTotpUri('otpauth://totp/?secret='), null); // empty secret
     });
 
-    test('generateTotpCode returns 6-digit code', () {
+    test('generateTotpCode returns 6-digit code', () async {
       final item = VaultItem(
         id: 1,
         title: 'Test',
@@ -52,13 +52,13 @@ void main() {
         totpUri: testTotpUri,
       );
 
-      final code = item.generateTotpCode();
+      final code = await item.generateTotpCode();
       expect(code, isNotNull);
-      expect(code.length, 6);
+      expect(code!.length, 6);
       expect(int.tryParse(code), isNotNull); // All digits
     });
 
-    test('generateTotpCode returns null for empty totpUri', () {
+    test('generateTotpCode returns null for empty totpUri', () async {
       final item = VaultItem(
         id: 1,
         title: 'Test',
@@ -71,10 +71,10 @@ void main() {
         totpUri: null,
       );
 
-      expect(item.generateTotpCode(), null);
+      expect(await item.generateTotpCode(), isNull);
     });
 
-    test('generateTotpCode returns null for invalid totpUri', () {
+    test('generateTotpCode returns null for invalid totpUri', () async {
       final item = VaultItem(
         id: 1,
         title: 'Test',
@@ -87,7 +87,7 @@ void main() {
         totpUri: 'invalid-uri',
       );
 
-      expect(item.generateTotpCode(), null);
+      expect(await item.generateTotpCode(), isNull);
     });
 
     test('totpSecondsRemaining returns 0-30', () {
@@ -143,7 +143,7 @@ void main() {
     });
 
     test('toMap/fromMap roundtrip preserves totpUri', () {
-      const now = DateTime(2026, 1, 1);
+      final now = DateTime(2026, 1, 1);
       final item = VaultItem(
         id: 42,
         title: 'Test',
