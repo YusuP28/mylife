@@ -33,14 +33,14 @@ void main() {
     expect(find.text('Vault terkunci'), findsOneWidget);
     expect(find.text('Kembali ke brankas'), findsOneWidget);
 
-    final save = tester.widget<FilledButton>(
-      // FilledButton.icon membuat subclass _FilledButtonWithIcon, jadi
-      // byType(FilledButton) tidak cocok — pakai predikat subtype.
-      find.ancestor(
-        of: find.text('Simpan'),
-        matching: find.byWidgetPredicate((w) => w is FilledButton),
-      ),
+    // ListView malas: tombol Simpan di ujung list belum di-build di
+    // viewport 800x600 — scroll sampai terlihat dulu.
+    final simpanFinder = find.ancestor(
+      of: find.text('Simpan'),
+      matching: find.byWidgetPredicate((w) => w is FilledButton),
     );
+    await tester.scrollUntilVisible(simpanFinder, 200);
+    final save = tester.widget<FilledButton>(simpanFinder);
     expect(save.onPressed, isNull);
 
     final fields = tester.widgetList<TextField>(find.byType(TextField));
