@@ -131,7 +131,7 @@ class _SummaryCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: color.withOpacity(0.1),
+          backgroundColor: color.withValues(alpha: 0.1),
           child: Icon(icon, color: color),
         ),
         title: Text(title,
@@ -140,7 +140,7 @@ class _SummaryCard extends StatelessWidget {
         subtitle: subtitle != null ? Text(subtitle!) : null,
         trailing: Chip(
           label: Text('$count item'),
-          backgroundColor: color.withOpacity(0.1),
+          backgroundColor: color.withValues(alpha: 0.1),
         ),
       ),
     );
@@ -158,7 +158,7 @@ class _SecurityWarningCard extends StatelessWidget {
     // Tingkatkan kontras: tema terang pakai teks gelap, tema gelap pakai teks terang
     final isDark = theme.brightness == Brightness.dark;
     final warningColor = isDark ? Colors.amber.shade100 : Colors.amber.shade900;
-    final bgColor = isDark ? Colors.amber.shade900.withOpacity(0.25) : Colors.amber.shade50;
+    final bgColor = isDark ? Colors.amber.shade900.withValues(alpha: 0.25) : Colors.amber.shade50;
     final borderColor = isDark ? Colors.amber.shade600 : Colors.amber.shade400;
 
     return Container(

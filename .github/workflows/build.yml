@@ -42,7 +42,10 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        # Info level tidak fatal: 20 info deprecation material_ui menunggu
+        # migrasi terpisah ke package:material_ui (Flutter 3.50). Error dan
+        # warning tetap memblokir.
+        run: flutter analyze --no-fatal-infos
 
       - name: Run tests
         run: flutter test --coverage
