@@ -36,9 +36,9 @@ void main() {
     final save = tester.widget<FilledButton>(
       // FilledButton.icon membuat subclass _FilledButtonWithIcon, jadi
       // byType(FilledButton) tidak cocok — pakai predikat subtype.
-      find.widgetWithText(
-        find.byWidgetPredicate((w) => w is FilledButton),
-        'Simpan',
+      find.ancestor(
+        of: find.text('Simpan'),
+        matching: find.byWidgetPredicate((w) => w is FilledButton),
       ),
     );
     expect(save.onPressed, isNull);
