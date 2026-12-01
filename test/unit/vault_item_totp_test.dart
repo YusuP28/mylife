@@ -54,7 +54,7 @@ void main() {
 
       final code = item.generateTotpCode();
       expect(code, isNotNull);
-      expect(code!.length, 6);
+      expect(code.length, 6);
       expect(int.tryParse(code), isNotNull); // All digits
     });
 

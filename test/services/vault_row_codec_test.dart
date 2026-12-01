@@ -1,4 +1,3 @@
-import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mylife/services/vault_encryption_service.dart';
 import 'package:mylife/services/vault_row_codec.dart';

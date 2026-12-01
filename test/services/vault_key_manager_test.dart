@@ -391,7 +391,6 @@ void main() {
       final manager = _manager(store, secrets);
       await manager.createPassword('password-lama');
 
-      final originalRecord = store.record;
       final change = await manager.prepareDeviceKey('password-lama');
       await manager.stageDeviceKey(change!);
 

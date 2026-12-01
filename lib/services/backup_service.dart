@@ -70,7 +70,7 @@ class BackupService {
       throw Exception('Format backup tidak valid (harus JSON object)');
     }
 
-    final Map<String, Object?> data = decoded as Map<String, Object?>;
+    final Map<String, Object?> data = decoded;
 
     // Validasi versi
     final String? version = data['version'] as String?;
@@ -96,7 +96,7 @@ class BackupService {
     if (rawTables is! Map<String, Object?>) {
       throw Exception('Field "tables" harus berupa objek JSON');
     }
-    final Map<String, Object?> tables = rawTables as Map<String, Object?>;
+    final Map<String, Object?> tables = rawTables;
 
     for (final tableName in <String>['notes', 'transactions', 'vault_items']) {
       if (!tables.containsKey(tableName)) {

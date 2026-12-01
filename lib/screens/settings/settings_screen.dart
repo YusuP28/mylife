@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/finance_provider.dart';
@@ -21,7 +20,6 @@ class SettingsScreen extends StatelessWidget {
     final financeProvider = context.watch<FinanceProvider>();
     final vaultProvider = context.watch<VaultProvider>();
     final themeProvider = context.watch<ThemeProvider>();
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),

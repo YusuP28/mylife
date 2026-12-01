@@ -68,7 +68,6 @@ enum ThemeChoice {
       case ThemeChoice.dark:
         return ThemeMode.dark;
       case ThemeChoice.system:
-      default:
         return ThemeMode.system;
     }
   }

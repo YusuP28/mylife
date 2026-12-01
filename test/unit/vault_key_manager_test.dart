@@ -1,13 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
-import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-import 'package:mylife/services/vault_encryption_service.dart';
 import 'package:mylife/services/vault_key_manager.dart';
 import 'package:mylife/services/vault_secret_store.dart';
 
@@ -323,7 +318,6 @@ void main() {
 }
 
 class _FakePathProvider extends PathProviderPlatform {
-  @override
   Future<Directory?> getApplicationDocumentsDirectory() async {
     // This won't be called because we use custom directoryProvider
     return Directory.systemTemp;

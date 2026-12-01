@@ -34,7 +34,11 @@ class PreferencesService {
       await tmp.rename(f.path);
     } catch (_) {
       // Jika rename gagal (mis. disk penuh), hapus file sementara.
-      await tmp.delete().catchError((_) {});
+      try {
+        await tmp.delete();
+      } catch (_) {
+        // Abaikan: file sementara mungkin sudah tidak ada.
+      }
     }
   }
 

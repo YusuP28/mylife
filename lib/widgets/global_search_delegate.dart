@@ -5,10 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/finance_transaction.dart';
-import '../models/note.dart';
 import '../models/vault_item.dart';
 import '../providers/globals_provider.dart';
-import '../providers/vault_provider.dart';
 import '../screens/finance/finance_editor_screen.dart';
 import '../screens/notes/note_editor_screen.dart';
 import '../screens/vault/vault_screen.dart';
@@ -16,7 +14,7 @@ import '../screens/vault/vault_screen.dart';
 class GlobalSearchDelegate extends StatelessWidget {
   const GlobalSearchDelegate({super.key});
 
-  void _navigateToNote(BuildContext context, int id, {String? title, String? body}) {
+  void _navigateToNote(BuildContext context, int id) {
     // NoteEditorScreen expects `note` (Note model), not noteId.
     // For search results we open editor in view mode — pass null for new-note path.
     Navigator.push(
