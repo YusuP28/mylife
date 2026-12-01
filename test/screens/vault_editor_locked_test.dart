@@ -42,11 +42,9 @@ void main() {
     await tester.scrollUntilVisible(
       simpanFinder,
       200,
-      // Scrollable bawaan match ke Scrollable tiap TextField juga.
-      scrollable: find.descendant(
-        of: find.byType(ListView),
-        matching: find.byType(Scrollable),
-      ),
+      // Scrollable pertama dalam urutan tree = milik ListView;
+      // setiap TextField juga membawa Scrollable sendiri.
+      scrollable: find.byType(Scrollable).first,
     );
     final save = tester.widget<FilledButton>(simpanFinder);
     expect(save.onPressed, isNull);
