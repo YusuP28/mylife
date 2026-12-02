@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Layar buat/buka kunci Vault. Ditampilkan saat vault terkunci.
 class VaultLockScreen extends StatefulWidget {
