@@ -188,8 +188,55 @@ void main() {
     });
   });
 
-  group('base32Decode', () {
-    test('decodes valid base32', () {
+  group('generateTotpCode — vektor RFC 6238 (SHA-1, 30s, 6 digit)', () {
+    // Secret RFC 6238: ASCII "12345678901234567890"
+    // = base32 GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ
+    const uri =
+        'otpauth://totp/RFC:vector@example.com?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+
+    Future<String?> codeAt(int unixSeconds) {
+      final item = VaultItem(
+        id: 1,
+        title: 'RFC',
+        username: 'vector',
+        password: 'pass',
+        url: '',
+        notes: '',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+        totpUri: uri,
+      );
+      return item.generateTotpCode(
+        now: DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000),
+      );
+    }
+
+    test('T=59 (langkah 1): 94287082 -> 287082', () async {
+      expect(await codeAt(59), '287082');
+    });
+
+    test('T=1111111109: 07081804 -> 081804', () async {
+      expect(await codeAt(1111111109), '081804');
+    });
+
+    test('T=1111111111: 14050471 -> 050471', () async {
+      expect(await codeAt(1111111111), '050471');
+    });
+
+    test('T=1234567890: 89005924 -> 005924', () async {
+      expect(await codeAt(1234567890), '005924');
+    });
+
+    test('T=2000000000: 69279037 -> 279037', () async {
+      expect(await codeAt(2000000000), '279037');
+    });
+
+    test('T=20000000000: 65353130 -> 353130', () async {
+      expect(await codeAt(20000000000), '353130');
+    });
+  });
+
+  group('base32Decode', () {    test('decodes valid base32', () {
       // JBSWY3DPEHPK3PXP = "Hello!" in base32
       final decoded = base32Decode('JBSWY3DPEHPK3PXP');
       expect(decoded.length, 10); // 10 bytes for "Hello!"

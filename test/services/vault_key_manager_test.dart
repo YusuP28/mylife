@@ -101,20 +101,22 @@ void main() {
   });
 
   group('VaultKeyManager.unlock', () {
-    test('password benar membuka kunci yang sama',
-        skip: 'matcher equals gagal pada hasil extractBytes '
-            '(Null vs _Mismatch) — butuh investigasi khusus',
-        () async {
+    test('password benar membuka kunci yang sama', () async {
       final store = _MemoryKeyStore();
       final creator = _manager(store);
       await creator.createPassword('rahasia-utama');
-      final original = await creator.requireKey.extractBytes();
+      // Snapshot nilai kunci: extractBytes bisa mengembalikan buffer hidup
+      // yang di-destroy saat lock() — bandingkan salinannya, bukan objeknya.
+      final original = List<int>.of(await creator.requireKey.extractBytes());
       creator.lock();
 
       final manager = _manager(store);
       expect(manager.isUnlocked, isFalse);
       expect(await manager.unlock('rahasia-utama'), isTrue);
-      expect(await manager.requireKey.extractBytes(), original);
+      expect(
+        List<int>.of(await manager.requireKey.extractBytes()),
+        original,
+      );
     });
 
     test('password salah tidak membuka kunci', () async {
@@ -145,15 +147,12 @@ void main() {
   });
 
   group('VaultKeyManager.changePassword', () {
-    test('finalisasi memakai salt baru dan membuang kunci lama',
-        skip: 'test membaca byte kunci lama padahal implementasi sudah '
-            'menghancurkannya (benar secara keamanan) — spec test perlu direvisi',
-        () async {
+    test('finalisasi memakai salt baru dan membuang kunci lama', () async {
       final store = _MemoryKeyStore();
       final manager = _manager(store);
       await manager.createPassword('password-lama');
       final oldSalt = store.record!.salt;
-      final oldKey = await manager.requireKey.extractBytes();
+      final oldKey = List<int>.of(await manager.requireKey.extractBytes());
 
       final change = await manager.preparePasswordChange('password-baru');
       await manager.stagePasswordChange(change);
@@ -222,8 +221,6 @@ void main() {
   group('VaultKeyManager 4C-A kunci perangkat', () {
     test(
       'record v2 membungkus kunci acak dan password tetap membuka',
-      skip: '4C-A kunci perangkat: matcher gagal pada hasil extractBytes '
-          '(Null vs _Mismatch) — butuh investigasi khusus',
       () async {
         final store = _MemoryKeyStore();
         final secrets = _MemorySecretStore();
@@ -238,7 +235,7 @@ void main() {
           await change.key.extractBytes(),
           hasLength(VaultKeyManager.keyLength),
         );
-        final dataKey = await change.key.extractBytes();
+        final dataKey = List<int>.of(await change.key.extractBytes());
 
         await manager.stageDeviceKey(change);
         manager.commitDeviceKey(change);
@@ -269,8 +266,6 @@ void main() {
 
     test(
       'rewrapPassword mengganti password tanpa mengganti kunci data',
-      skip: '4C-A kunci perangkat: matcher gagal pada hasil extractBytes '
-          '(Null vs _Mismatch) — butuh investigasi khusus',
       () async {
         final store = _MemoryKeyStore();
         final secrets = _MemorySecretStore();
@@ -280,7 +275,7 @@ void main() {
         final change = await manager.prepareDeviceKey('lama');
         await manager.stageDeviceKey(change!);
         manager.commitDeviceKey(change);
-        final dataKey = await change.key.extractBytes();
+        final dataKey = List<int>.of(await change.key.extractBytes());
 
         await manager.rewrapPassword(
           currentPassword: 'lama',
@@ -414,10 +409,7 @@ void main() {
       expect(await manager.verifyPassword('password-lama'), isTrue);
     });
 
-    test('kandidat urutan: dataKey prioritas lebih tinggi dari kek',
-        skip: '4C-A kunci perangkat: matcher gagal pada hasil extractBytes '
-            '(Null vs _Mismatch) — butuh investigasi khusus',
-        () async {
+    test('kandidat urutan: dataKey prioritas lebih tinggi dari kek', () async {
       final store = _MemoryKeyStore();
       final secrets = _MemorySecretStore();
       final manager = _manager(store, secrets);
@@ -427,7 +419,7 @@ void main() {
       await manager.stageDeviceKey(change!);
       manager.commitDeviceKey(change);
 
-      final dataKeyBytes = await change.key.extractBytes();
+      final dataKeyBytes = List<int>.of(await change.key.extractBytes());
 
       manager.lock();
       final reopened = _manager(store, secrets);

@@ -117,7 +117,9 @@ class VaultItem {
   }
 
   /// Generates current TOTP code from stored URI.
-  Future<String?> generateTotpCode() async {
+  ///
+  /// [now] hanya untuk pengujian (vektor RFC 6238); default waktu sekarang.
+  Future<String?> generateTotpCode({DateTime? now}) async {
     if (totpUri == null || totpUri!.isEmpty) return null;
     final parsed = parseTotpUri(totpUri!);
     if (parsed == null) return null;
@@ -125,7 +127,8 @@ class VaultItem {
     // TOTP implementation (RFC 6238) using cryptography package
     // Time step: 30 seconds, 6 digits, HMAC-SHA1
     final secretBytes = base32Decode(parsed.secret);
-    final timeStep = DateTime.now().millisecondsSinceEpoch ~/ 1000 ~/ 30;
+    final timeStep =
+        (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000 ~/ 30;
     final timeBytes = _int64ToBytes(timeStep);
 
     // HMAC-SHA1 using cryptography package
