@@ -21,10 +21,14 @@ Build **100% via GitHub Actions** (split ABI arm64-v8a). **Dilarang build lokal 
   image_picker, share_plus, uuid) dari 56fa87e tidak pernah hijau dan memblokir pub solve.
   File drawing/template/export dihapus; core di-restore ke 56fa87e^ (TOTP tetap utuh).
 - **Fitur yang dipertahankan dari remote**: TOTP/2FA vault, password generator, unit tests, CI gate, dependabot.
-- **5 test VaultKeyManager di-skip eksplisit** (matcher `extractBytes` Null vs _Mismatch; spec baca byte
-  kunci yang sudah di-destroy) — butuh sesi investigasi kripto khusus. Jangan hapus skip tanpa investigasi.
-- **Pending**: migrasi `material_ui` (20 info deprecation, Flutter 3.50); pecah `vault_screen.dart`
-  (±1220 baris) menjadi file terpisah.
+- **5 test 4C-A aktif kembali & hijau**: akarnya test memegang buffer hidup `SensitiveBytes` yang
+  di-destroy oleh lock()/commit — fix: snapshot `List<int>.of()`. Implementasi kunci perangkat
+  terverifikasi benar. Jangan pernah membandingkan hasil `extractBytes()` mentah lewat `expect`.
+- **TOTP terverifikasi kriptografi**: 6 vektor RFC 6238 SHA-1; `generateTotpCode({DateTime? now})`
+  untuk testability.
+- **vault_screen.dart dipecah 3 file** (list 699 / editor 524 / dialogs 250) — tanpa perubahan perilaku.
+- **Migrasi material_ui 1.12.0**: 16 import material.dart -> material_ui; tidak perlu bridge.
+- **Pending**: uji manual APK di HP (alur vault/TOTP/backup); test TOTP di layar kunci (sekunder).
 
 ### Perubahan UI Terbaru
 - Border konsisten `outlineVariant` diterapkan pada **semua kartu** (mode list + mode grid) di Catatan, Keuangan, dan Vault.
