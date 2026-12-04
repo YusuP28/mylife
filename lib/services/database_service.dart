@@ -1,6 +1,7 @@
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../models/budget.dart';
 import '../models/finance_transaction.dart';
 import '../models/note.dart';
 import '../models/vault_item.dart';
@@ -13,11 +14,12 @@ class DatabaseService {
   static final DatabaseService instance = DatabaseService._();
 
   static const String _dbName = 'mylife.db';
-  static const int _dbVersion = 4;
+  static const int _dbVersion = 5;
 
   static const String tableNotes = 'notes';
   static const String tableTransactions = 'transactions';
   static const String tableVaultItems = 'vault_items';
+  static const String tableBudgets = 'budgets';
 
   /// Default [NoOpEncryption]: belum ada enkripsi sampai vault dibuka
   /// (Tahap 4B-4 mengisi ini lewat [vaultEncryption]).
@@ -40,6 +42,14 @@ class DatabaseService {
       'url TEXT NOT NULL DEFAULT \'\', '
       'notes TEXT NOT NULL DEFAULT \'\', '
       'totp_uri TEXT NOT NULL DEFAULT \'\', '
+      'created_at INTEGER NOT NULL, '
+      'updated_at INTEGER NOT NULL)';
+
+  static const String _createBudgetsSql =
+      'CREATE TABLE IF NOT EXISTS $tableBudgets ('
+      'id INTEGER PRIMARY KEY AUTOINCREMENT, '
+      'category TEXT NOT NULL UNIQUE, '
+      'monthly_amount INTEGER NOT NULL, '
       'created_at INTEGER NOT NULL, '
       'updated_at INTEGER NOT NULL)';
 
@@ -74,6 +84,7 @@ class DatabaseService {
           'updated_at INTEGER NOT NULL)',
         );
         await db.execute(_createVaultItemsSql);
+        await db.execute(_createBudgetsSql);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -95,6 +106,9 @@ class DatabaseService {
         if (oldVersion < 4) {
           // Add totp_uri column to existing vault_items table
           await db.execute('ALTER TABLE $tableVaultItems ADD COLUMN totp_uri TEXT NOT NULL DEFAULT \'\'');
+        }
+        if (oldVersion < 5) {
+          await db.execute(_createBudgetsSql);
         }
       },
     );
@@ -202,6 +216,40 @@ class DatabaseService {
   Future<void> clearTransactions() async {
     final db = await database;
     await db.delete(tableTransactions);
+  }
+
+  // === Budget API ===
+
+  Future<List<Budget>> getBudgets() async {
+    final db = await database;
+    final rows = await db.query(tableBudgets, orderBy: 'category ASC');
+    return rows.map(Budget.fromMap).toList(growable: false);
+  }
+
+  /// Simpan budget per kategori: baris dengan kategori sama diganti
+  /// berkat UNIQUE constraint + ConflictAlgorithm.replace.
+  Future<int> upsertBudget(Budget budget) async {
+    final db = await database;
+    return db.insert(
+      tableBudgets,
+      budget.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<int> deleteBudget(int id) async {
+    final db = await database;
+    return db.delete(
+      tableBudgets,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  /// Menghapus SEMUA budget (untuk reset data).
+  Future<void> clearBudgets() async {
+    final db = await database;
+    await db.delete(tableBudgets);
   }
 
   Future<double> calculateBalance({

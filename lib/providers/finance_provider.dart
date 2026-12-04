@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/budget.dart';
 import '../models/finance_transaction.dart';
+import '../services/budget_progress.dart';
 import '../services/database_service.dart';
 import '../services/finance_summary.dart';
 
@@ -11,6 +13,7 @@ class FinanceProvider extends ChangeNotifier {
   final DatabaseService _service;
 
   List<FinanceTransaction> _transactions = <FinanceTransaction>[];
+  List<Budget> _budgets = <Budget>[];
   bool _loading = false;
   String? _error;
   String _query = '';
@@ -20,6 +23,20 @@ class FinanceProvider extends ChangeNotifier {
 
   List<FinanceTransaction> get transactions =>
       List<FinanceTransaction>.unmodifiable(_transactions);
+  List<Budget> get budgets => List<Budget>.unmodifiable(_budgets);
+
+  /// Progres budget untuk bulan yang sedang dilihat: bulan terpilih bila
+  /// filter bulan aktif, kalau tidak bulan berjalan.
+  List<BudgetProgress> get budgetProgress => computeBudgetProgress(
+        budgets: _budgets,
+        transactions: _transactions,
+        month: _monthFilter ?? _currentMonth,
+      );
+
+  static DateTime get _currentMonth {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month);
+  }
   bool get loading => _loading;
   String? get error => _error;
   String get query => _query;
@@ -165,6 +182,7 @@ class FinanceProvider extends ChangeNotifier {
         from: from,
         to: to,
       );
+      await loadBudgets();
     } catch (e) {
       _error = 'Gagal memuat transaksi: $e';
     } finally {
@@ -220,5 +238,44 @@ class FinanceProvider extends ChangeNotifier {
   Future<void> clearAllTransactions() async {
     await _service.clearTransactions();
     await loadTransactions();
+  }
+
+  // === Budget ===
+
+  Future<void> loadBudgets() async {
+    try {
+      _budgets = await _service.getBudgets();
+      notifyListeners();
+    } catch (e) {
+      _error = 'Gagal memuat budget: $e';
+      notifyListeners();
+    }
+  }
+
+  /// Tambah atau ubah budget satu kategori.
+  Future<void> saveBudget({
+    required String category,
+    required int monthlyAmount,
+    int? id,
+  }) async {
+    try {
+      await _service.upsertBudget(
+        Budget(id: id, category: category, monthlyAmount: monthlyAmount),
+      );
+      await loadBudgets();
+    } catch (e) {
+      _error = 'Gagal menyimpan budget: $e';
+      notifyListeners();
+    }
+  }
+
+  Future<void> removeBudget(int id) async {
+    try {
+      await _service.deleteBudget(id);
+      await loadBudgets();
+    } catch (e) {
+      _error = 'Gagal menghapus budget: $e';
+      notifyListeners();
+    }
   }
 }

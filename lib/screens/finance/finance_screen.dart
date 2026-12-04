@@ -93,6 +93,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
             visibleCount: visible.count,
             totalCount: provider.transactions.length,
           ),
+          BudgetSection(currency: currency),
           // Ringkasan Bulanan
           if (_showMonthlySummary && provider.monthlySummaries.isNotEmpty)
             _MonthlySummaryBar(

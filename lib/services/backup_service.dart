@@ -27,15 +27,17 @@ class BackupService {
       final notesRows = await database.query('notes');
       final txRows = await database.query('transactions');
       final vaultRows = await database.query('vault_items');
+      final budgetRows = await database.query('budgets');
 
       final Map<String, Object?> data = <String, Object?>{
         'version': _version,
         'timestamp': DateTime.now().toIso8601String(),
-        'schema_version': 3,
+        'schema_version': 5,
         'tables': <String, Object?>{
           'notes': List<Object?>.from(notesRows.map((r) => r as Object?)),
           'transactions': List<Object?>.from(txRows.map((r) => r as Object?)),
           'vault_items': List<Object?>.from(vaultRows.map((r) => r as Object?)),
+          'budgets': List<Object?>.from(budgetRows.map((r) => r as Object?)),
         },
       };
 
@@ -117,6 +119,12 @@ class BackupService {
     final List<Map<String, Object?>> vaultRows = (tables['vault_items'] as List)
         .map((v) => v as Map<String, Object?>)
         .toList();
+    // Budget opsional: backup lama (sebelum v5) tidak membawa tabel ini.
+    final List<Map<String, Object?>> budgetRows = tables['budgets'] is List
+        ? (tables['budgets'] as List)
+            .map((v) => v as Map<String, Object?>)
+            .toList()
+        : <Map<String, Object?>>[];
 
     // Lakukan restore dalam satu transaksi agar atomic
     try {
@@ -124,6 +132,7 @@ class BackupService {
         await txn.delete('notes');
         await txn.delete('transactions');
         await txn.delete('vault_items');
+        await txn.delete('budgets');
 
         for (final row in noteRows) {
           await txn.insert('notes', row, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -133,6 +142,9 @@ class BackupService {
         }
         for (final row in vaultRows) {
           await txn.insert('vault_items', row, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+        for (final row in budgetRows) {
+          await txn.insert('budgets', row, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       });
     } catch (e) {
