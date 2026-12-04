@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 
 import '../models/budget.dart';
 import '../models/finance_transaction.dart';
+import '../models/recurring_transaction.dart';
 import '../services/budget_progress.dart';
 import '../services/database_service.dart';
 import '../services/finance_summary.dart';
+import '../services/recurring_materializer.dart';
 
 class FinanceProvider extends ChangeNotifier {
   FinanceProvider({DatabaseService? service})
@@ -14,6 +16,7 @@ class FinanceProvider extends ChangeNotifier {
 
   List<FinanceTransaction> _transactions = <FinanceTransaction>[];
   List<Budget> _budgets = <Budget>[];
+  List<RecurringTransaction> _recurrings = <RecurringTransaction>[];
   bool _loading = false;
   String? _error;
   String _query = '';
@@ -24,6 +27,17 @@ class FinanceProvider extends ChangeNotifier {
   List<FinanceTransaction> get transactions =>
       List<FinanceTransaction>.unmodifiable(_transactions);
   List<Budget> get budgets => List<Budget>.unmodifiable(_budgets);
+
+  /// Aturan berulang, jatuh tempo terdekat lebih dulu (yang dijeda paling
+  /// akhir).
+  List<RecurringTransaction> get recurrings {
+    final sorted = List<RecurringTransaction>.of(_recurrings)
+      ..sort((a, b) {
+        if (a.active != b.active) return a.active ? -1 : 1;
+        return a.nextDueAt.compareTo(b.nextDueAt);
+      });
+    return List<RecurringTransaction>.unmodifiable(sorted);
+  }
 
   /// Progres budget untuk bulan yang sedang dilihat: bulan terpilih bila
   /// filter bulan aktif, kalau tidak bulan berjalan.
@@ -183,6 +197,7 @@ class FinanceProvider extends ChangeNotifier {
         to: to,
       );
       await loadBudgets();
+      await _loadRecurringsAndMaterialize();
     } catch (e) {
       _error = 'Gagal memuat transaksi: $e';
     } finally {
@@ -275,6 +290,96 @@ class FinanceProvider extends ChangeNotifier {
       await loadBudgets();
     } catch (e) {
       _error = 'Gagal menghapus budget: $e';
+      notifyListeners();
+    }
+  }
+
+  // === Transaksi Berulang ===
+
+  Future<void> _loadRecurringsAndMaterialize() async {
+    try {
+      _recurrings = await _service.getRecurrings();
+      await materializeRecurrings();
+    } catch (e) {
+      _error = 'Gagal memuat transaksi berulang: $e';
+      notifyListeners();
+    }
+  }
+
+  /// Buat transaksi untuk semua aturan yang jatuh tempo, lalu muat ulang
+  /// daftar transaksi. Aman dipanggil berulang (idempoten).
+  Future<void> materializeRecurrings() async {
+    final now = DateTime.now();
+    var changed = false;
+
+    for (final rec in _recurrings.where((r) => r.active)) {
+      final result = materializeRecurring(rec, now: now);
+      if (result.transactions.isEmpty) continue;
+      await _service.applyRecurringMaterialization(
+        result.rec,
+        result.transactions,
+      );
+      changed = true;
+    }
+
+    if (changed) {
+      _recurrings = await _service.getRecurrings();
+      _transactions = await _service.getTransactions();
+      notifyListeners();
+    }
+  }
+
+  /// Tambah aturan berulang baru.
+  Future<void> addRecurring({
+    required FinanceTransactionType type,
+    required int amount,
+    required String category,
+    required String note,
+    required RecurrenceFrequency frequency,
+    required DateTime nextDueAt,
+  }) async {
+    try {
+      final now = DateTime.now();
+      await _service.insertRecurring(
+        RecurringTransaction(
+          type: type,
+          amount: amount,
+          category: category,
+          note: note,
+          frequency: frequency,
+          nextDueAt: nextDueAt,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      _recurrings = await _service.getRecurrings();
+      notifyListeners();
+    } catch (e) {
+      _error = 'Gagal menambah transaksi berulang: $e';
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateRecurring(RecurringTransaction rec) async {
+    try {
+      await _service.updateRecurring(
+        rec.copyWith(updatedAt: DateTime.now()),
+      );
+      _recurrings = await _service.getRecurrings();
+      notifyListeners();
+    } catch (e) {
+      _error = 'Gagal mengubah transaksi berulang: $e';
+      notifyListeners();
+    }
+  }
+
+  Future<void> removeRecurring(int id) async {
+    try {
+      await _service.deleteRecurring(id);
+      _recurrings = await _service.getRecurrings();
+      notifyListeners();
+    } catch (e) {
+      _error = 'Gagal menghapus transaksi berulang: $e';
       notifyListeners();
     }
   }

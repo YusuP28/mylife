@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../models/finance_transaction.dart';
 import '../../providers/finance_provider.dart';
 import 'budget_section.dart';
+import 'recurring_screen.dart';
 import 'finance_editor_screen.dart';
 
 class FinanceScreen extends StatefulWidget {
@@ -66,6 +67,16 @@ class _FinanceScreenState extends State<FinanceScreen> {
       appBar: AppBar(
         title: const Text('Keuangan'),
         actions: <Widget>[
+          IconButton(
+            icon: const Icon(Icons.event_repeat),
+            tooltip: 'Transaksi berulang',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const RecurringScreen(),
+              ),
+            ),
+          ),
           IconButton(
             icon: Icon(_showGrid ? Icons.view_list : Icons.grid_view),
             tooltip: _showGrid ? 'Tampilan daftar' : 'Tampilan grid',

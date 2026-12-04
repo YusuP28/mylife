@@ -28,16 +28,20 @@ class BackupService {
       final txRows = await database.query('transactions');
       final vaultRows = await database.query('vault_items');
       final budgetRows = await database.query('budgets');
+      final recurringRows = await database.query('recurring_transactions');
 
       final Map<String, Object?> data = <String, Object?>{
         'version': _version,
         'timestamp': DateTime.now().toIso8601String(),
-        'schema_version': 5,
+        'schema_version': 6,
         'tables': <String, Object?>{
           'notes': List<Object?>.from(notesRows.map((r) => r as Object?)),
           'transactions': List<Object?>.from(txRows.map((r) => r as Object?)),
           'vault_items': List<Object?>.from(vaultRows.map((r) => r as Object?)),
           'budgets': List<Object?>.from(budgetRows.map((r) => r as Object?)),
+          'recurring_transactions': List<Object?>.from(
+            recurringRows.map((r) => r as Object?),
+          ),
         },
       };
 
@@ -125,6 +129,13 @@ class BackupService {
             .map((v) => v as Map<String, Object?>)
             .toList()
         : <Map<String, Object?>>[];
+    // Transaksi berulang opsional: backup lama (sebelum v6) tidak membawanya.
+    final List<Map<String, Object?>> recurringRows =
+        tables['recurring_transactions'] is List
+            ? (tables['recurring_transactions'] as List)
+                .map((v) => v as Map<String, Object?>)
+                .toList()
+            : <Map<String, Object?>>[];
 
     // Lakukan restore dalam satu transaksi agar atomic
     try {
@@ -133,6 +144,7 @@ class BackupService {
         await txn.delete('transactions');
         await txn.delete('vault_items');
         await txn.delete('budgets');
+        await txn.delete('recurring_transactions');
 
         for (final row in noteRows) {
           await txn.insert('notes', row, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -145,6 +157,9 @@ class BackupService {
         }
         for (final row in budgetRows) {
           await txn.insert('budgets', row, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+        for (final row in recurringRows) {
+          await txn.insert('recurring_transactions', row, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       });
     } catch (e) {

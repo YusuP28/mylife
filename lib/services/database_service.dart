@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/budget.dart';
 import '../models/finance_transaction.dart';
 import '../models/note.dart';
+import '../models/recurring_transaction.dart';
 import '../models/vault_item.dart';
 import 'vault_encryption_service.dart';
 import 'vault_row_codec.dart';
@@ -14,12 +15,13 @@ class DatabaseService {
   static final DatabaseService instance = DatabaseService._();
 
   static const String _dbName = 'mylife.db';
-  static const int _dbVersion = 5;
+  static const int _dbVersion = 6;
 
   static const String tableNotes = 'notes';
   static const String tableTransactions = 'transactions';
   static const String tableVaultItems = 'vault_items';
   static const String tableBudgets = 'budgets';
+  static const String tableRecurrings = 'recurring_transactions';
 
   /// Default [NoOpEncryption]: belum ada enkripsi sampai vault dibuka
   /// (Tahap 4B-4 mengisi ini lewat [vaultEncryption]).
@@ -50,6 +52,19 @@ class DatabaseService {
       'id INTEGER PRIMARY KEY AUTOINCREMENT, '
       'category TEXT NOT NULL UNIQUE, '
       'monthly_amount INTEGER NOT NULL, '
+      'created_at INTEGER NOT NULL, '
+      'updated_at INTEGER NOT NULL)';
+
+  static const String _createRecurringsSql =
+      'CREATE TABLE IF NOT EXISTS $tableRecurrings ('
+      'id INTEGER PRIMARY KEY AUTOINCREMENT, '
+      'type TEXT NOT NULL CHECK(type IN (\'income\', \'expense\')), '
+      'amount INTEGER NOT NULL, '
+      'category TEXT NOT NULL DEFAULT \'\', '
+      'note TEXT NOT NULL DEFAULT \'\', '
+      'frequency TEXT NOT NULL CHECK(frequency IN (\'daily\', \'weekly\', \'monthly\')), '
+      'active INTEGER NOT NULL DEFAULT 1, '
+      'next_due_at INTEGER NOT NULL, '
       'created_at INTEGER NOT NULL, '
       'updated_at INTEGER NOT NULL)';
 
@@ -85,6 +100,7 @@ class DatabaseService {
         );
         await db.execute(_createVaultItemsSql);
         await db.execute(_createBudgetsSql);
+        await db.execute(_createRecurringsSql);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -109,6 +125,9 @@ class DatabaseService {
         }
         if (oldVersion < 5) {
           await db.execute(_createBudgetsSql);
+        }
+        if (oldVersion < 6) {
+          await db.execute(_createRecurringsSql);
         }
       },
     );
@@ -250,6 +269,67 @@ class DatabaseService {
   Future<void> clearBudgets() async {
     final db = await database;
     await db.delete(tableBudgets);
+  }
+
+  // === Transaksi Berulang API ===
+
+  Future<List<RecurringTransaction>> getRecurrings() async {
+    final db = await database;
+    final rows = await db.query(
+      tableRecurrings,
+      orderBy: 'next_due_at ASC',
+    );
+    return rows.map(RecurringTransaction.fromMap).toList(growable: false);
+  }
+
+  Future<int> insertRecurring(RecurringTransaction rec) async {
+    final db = await database;
+    return db.insert(tableRecurrings, rec.toMap());
+  }
+
+  Future<int> updateRecurring(RecurringTransaction rec) async {
+    final db = await database;
+    return db.update(
+      tableRecurrings,
+      rec.toMap(),
+      where: 'id = ?',
+      whereArgs: <Object?>[rec.id],
+    );
+  }
+
+  Future<int> deleteRecurring(int id) async {
+    final db = await database;
+    return db.delete(
+      tableRecurrings,
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  /// Masukkan semua transaksi jatuh tempo dan majukan aturannya dalam satu
+  /// transaksi DB, supaya tidak ada kembar bila app mati di tengah jalan.
+  Future<void> applyRecurringMaterialization(
+    RecurringTransaction updated,
+    List<FinanceTransaction> transactions,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final tx in transactions) {
+        await txn.insert(tableTransactions, tx.toMap());
+      }
+      await txn.update(
+        tableRecurrings,
+        updated.toMap(),
+        where: 'id = ?',
+        whereArgs: <Object?>[updated.id],
+      );
+    });
+  }
+
+  /// Menghapus SEMUA aturan berulang (untuk reset data).
+  Future<void> clearRecurrings() async {
+    final db = await database;
+    await db.delete(tableRecurrings);
   }
 
   Future<double> calculateBalance({
