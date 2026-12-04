@@ -2,7 +2,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/budget.dart';
 import '../../providers/finance_provider.dart';
 import '../../services/budget_progress.dart';
 
