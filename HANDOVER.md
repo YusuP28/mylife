@@ -28,7 +28,20 @@ Build **100% via GitHub Actions** (split ABI arm64-v8a). **Dilarang build lokal 
   untuk testability.
 - **vault_screen.dart dipecah 3 file** (list 699 / editor 524 / dialogs 250) — tanpa perubahan perilaku.
 - **Migrasi material_ui 1.12.0**: 16 import material.dart -> material_ui; tidak perlu bridge.
-- **Pending**: uji manual APK di HP (alur vault/TOTP/backup); test TOTP di layar kunci (sekunder).
+
+### Fitur baru terinspirasi Money Manager (2026-12-05)
+- **Budget bulanan per kategori** (DB v5): tabel `budgets` (category UNIQUE, upsert),
+  logika murni `budget_progress.dart` (warning 80%, over, urut rasio), kartu progres di
+  layar keuangan yang mengikuti filter bulan aktif, dialog tambah/ubah/hapus. 9 test.
+- **Transaksi berulang** (DB v6): tabel `recurring_transactions` (daily/weekly/monthly,
+  aktif/dijeda), materializer murni `recurring_materializer.dart` (tangkap keterlambatan,
+  patok hari-31 ke bulan pendek — shortcut: tanggal dirantai bukan dari jangkar; pengaman
+  400 kejadian/putaran), materialisasi idempoten dalam 1 transaksi DB saat `loadTransactions`.
+  Layar via appbar Keuangan (ikon `event_repeat`). 7 test.
+- **Backup JSON schema_version 6**: memasukkan budgets + recurring_transactions; restore
+  backup lama (v3-v5) tetap jalan (tabel baru opsional).
+- **Pending**: uji manual APK di HP (alur vault/TOTP/backup/budget/berulang); carry over
+  budget & awal bulan bebas (v2); jangkar tanggal berulang (v2 bila drift terasa).
 
 ### Perubahan UI Terbaru
 - Border konsisten `outlineVariant` diterapkan pada **semua kartu** (mode list + mode grid) di Catatan, Keuangan, dan Vault.
