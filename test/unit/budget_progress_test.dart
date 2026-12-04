@@ -22,7 +22,7 @@ FinanceTransaction _tx(
   );
 }
 
-const _desember = DateTime(2026, 12, 1);
+final _desember = DateTime(2026, 12, 1);
 
 void main() {
   final budgets = <Budget>[

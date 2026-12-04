@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/finance_transaction.dart';
 import '../../providers/finance_provider.dart';
+import 'budget_section.dart';
 import 'finance_editor_screen.dart';
 
 class FinanceScreen extends StatefulWidget {

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/budget.dart';
 import '../../providers/finance_provider.dart';
+import '../../services/budget_progress.dart';
 
 /// Kartu progres budget bulanan pada layar keuangan, beserta dialog
 /// tambah/ubah/hapus budget.
