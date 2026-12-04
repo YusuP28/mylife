@@ -1,3 +1,5 @@
+import 'finance_transaction.dart';
+
 /// Transaksi berulang: langganan, tagihan, atau cicilan yang otomatis
 /// dimaterialisasi ke tabel transaksi setiap kali jatuh tempo.
 enum RecurrenceFrequency {
