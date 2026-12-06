@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 
 import '../models/budget.dart';
 import '../models/finance_transaction.dart';
@@ -7,6 +8,7 @@ import '../services/budget_progress.dart';
 import '../services/database_service.dart';
 import '../services/finance_summary.dart';
 import '../services/recurring_materializer.dart';
+import '../services/widget_snapshot_service.dart';
 
 class FinanceProvider extends ChangeNotifier {
   FinanceProvider({DatabaseService? service})
@@ -198,6 +200,7 @@ class FinanceProvider extends ChangeNotifier {
       );
       await loadBudgets();
       await _loadRecurringsAndMaterialize();
+      await _updateWidgetSnapshot();
     } catch (e) {
       _error = 'Gagal memuat transaksi: $e';
     } finally {
@@ -382,5 +385,29 @@ class FinanceProvider extends ChangeNotifier {
       _error = 'Gagal menghapus transaksi berulang: $e';
       notifyListeners();
     }
+  }
+
+  /// Perbarui widget layar utama: saldo total + ringkasan bulan berjalan.
+  Future<void> _updateWidgetSnapshot() async {
+    final now = DateTime.now();
+    final monthTransactions = _transactions.where(
+      (tx) => tx.occurredAt.year == now.year && tx.occurredAt.month == now.month,
+    );
+    final summary = summarizeTransactions(monthTransactions);
+    final currency = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp',
+      decimalDigits: 0,
+    );
+    const months = <String>[
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+    await WidgetSnapshotService.update(
+      monthLabel: '${months[now.month - 1]} ${now.year}',
+      balance: currency.format(balance),
+      income: '+ ${currency.format(summary.income)}',
+      expense: '- ${currency.format(summary.expense)}',
+    );
   }
 }
