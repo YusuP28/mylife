@@ -22,10 +22,10 @@ class BackupService {
   }
 
   /// Buat backup manual seluruh tabel ke file JSON lokal.
-  Future<String> backup() => _writeBackupTo(await _getBackupFile());
+  Future<String> backup() async => _writeBackupTo(await _getBackupFile());
 
   /// Backup otomatis harian — file terpisah agar tidak menimpa backup manual.
-  Future<String> backupAuto() =>
+  Future<String> backupAuto() async =>
       _writeBackupTo(await _getBackupFile(_autoFilename));
 
   Future<String> _writeBackupTo(File file) async {
