@@ -59,5 +59,12 @@ class PreferencesService {
     await _save(prefs);
   }
 
+  Future<bool> getBool(String key) async => await getString(key) == '1';
+
+  Future<void> setBool(String key, {required bool value}) async {
+    await setString(key, value ? '1' : '0');
+  }
+
   static const String kThemeMode = 'theme_mode';
+  static const String kAutoBackupEnabled = 'auto_backup_enabled';
 }

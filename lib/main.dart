@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +11,7 @@ import 'providers/theme_provider.dart';
 import 'providers/vault_lock_provider.dart';
 import 'providers/vault_provider.dart';
 import 'screens/home_shell.dart';
+import 'services/auto_backup_service.dart';
 import 'services/database_service.dart';
 import 'services/vault_encryption_service.dart';
 import 'theme/app_theme.dart';
@@ -19,6 +22,8 @@ Future<void> main() async {
 
   // Vault mulai terkunci: tidak ada operasi database yang menulis plaintext.
   DatabaseService.instance.vaultEncryption = const LockedEncryption();
+
+  unawaited(AutoBackupService.runIfDue());
 
   runApp(const MylifeApp());
 }

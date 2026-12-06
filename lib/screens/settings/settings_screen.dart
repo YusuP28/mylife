@@ -10,6 +10,7 @@ import '../../providers/theme_provider.dart';
 import '../../providers/vault_provider.dart';
 import '../../services/backup_service.dart';
 import '../../services/database_service.dart';
+import '../../services/preferences_service.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -260,6 +261,49 @@ class _BackupSection extends StatefulWidget {
 class _BackupSectionState extends State<_BackupSection> {
   bool _isBusy = false;
   String? _status;
+  bool _autoEnabled = false;
+  DateTime? _autoLast;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAutoBackupState();
+  }
+
+  Future<void> _loadAutoBackupState() async {
+    final prefs = PreferencesService();
+    final enabled =
+        await prefs.getBool(PreferencesService.kAutoBackupEnabled);
+    final backup = BackupService(await DatabaseService.instance.database);
+    final last = await backup.autoLastBackupTime();
+    if (!mounted) return;
+    setState(() {
+      _autoEnabled = enabled;
+      _autoLast = last;
+    });
+  }
+
+  /// Aktifkan sekaligus jalankan backup pertama supaya pengguna langsung
+  /// punya jaring pengaman.
+  Future<void> _toggleAutoBackup(bool value) async {
+    await PreferencesService()
+        .setBool(PreferencesService.kAutoBackupEnabled, value: value);
+    DateTime? last = _autoLast;
+    if (value) {
+      try {
+        final backup = BackupService(await DatabaseService.instance.database);
+        await backup.backupAuto();
+        last = DateTime.now();
+      } catch (_) {
+        // Teks status tetap menampilkan kondisi terakhir.
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _autoEnabled = value;
+      _autoLast = last;
+    });
+  }
 
   Future<void> _doBackup() async {
     setState(() {
@@ -369,6 +413,17 @@ class _BackupSectionState extends State<_BackupSection> {
               'Backup disimpan di folder dokumen aplikasi.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _autoEnabled,
+              onChanged: _isBusy ? null : _toggleAutoBackup,
+              title: const Text('Backup otomatis harian'),
+              subtitle: Text(
+                _autoLast == null
+                    ? 'Belum ada backup otomatis — dijalankan saat app dibuka'
+                    : 'Terakhir: ${DateFormat.yMMMd('id_ID').add_jm().format(_autoLast!)}',
               ),
             ),
             const SizedBox(height: 16),

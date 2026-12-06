@@ -14,13 +14,21 @@ class BackupService {
 
   BackupService(this.database);
 
-  Future<File> _getBackupFile() async {
+  static const String _autoFilename = 'mylife_backup_auto.json';
+
+  Future<File> _getBackupFile([String filename = _filename]) async {
     final dir = await getApplicationDocumentsDirectory();
-    return File('${dir.path}/$_filename');
+    return File('${dir.path}/$filename');
   }
 
-  /// Buat backup seluruh tabel ke file JSON lokal.
-  Future<String> backup() async {
+  /// Buat backup manual seluruh tabel ke file JSON lokal.
+  Future<String> backup() => _writeBackupTo(await _getBackupFile());
+
+  /// Backup otomatis harian — file terpisah agar tidak menimpa backup manual.
+  Future<String> backupAuto() =>
+      _writeBackupTo(await _getBackupFile(_autoFilename));
+
+  Future<String> _writeBackupTo(File file) async {
     try {
       // Ambil semua data dari setiap tabel dengan urutan kolom yang sesuai
       // schema database_service.dart.
@@ -45,13 +53,19 @@ class BackupService {
         },
       };
 
-      final file = await _getBackupFile();
       await file.writeAsString(jsonEncode(data));
 
       return file.path;
     } catch (e) {
       throw Exception('Gagal membuat backup: $e');
     }
+  }
+
+  /// Waktu backup otomatis terakhir, atau null bila belum pernah ada.
+  Future<DateTime?> autoLastBackupTime() async {
+    final file = await _getBackupFile(_autoFilename);
+    if (!await file.exists()) return null;
+    return file.lastModified();
   }
 
   /// Restore database dari file backup JSON.
@@ -86,14 +100,15 @@ class BackupService {
       );
     }
 
-    // Validasi schema_version
+    // Validasi schema_version: toleransi backup lama (v3-v5, tabel baru
+    // opsional) dan backup yang lebih baru dari aplikasi ditolak.
     final int? schemaVer = data['schema_version'] as int?;
     if (schemaVer == null) {
       throw Exception('Field schema_version hilang pada file backup');
     }
-    if (schemaVer != 3) {
+    if (schemaVer < 3 || schemaVer > 6) {
       throw Exception(
-        'Backup dibuat untuk schema v$schemaVer, aplikasi ini mendukung v3',
+        'Backup dibuat untuk schema v$schemaVer, aplikasi ini mendukung v3-v6',
       );
     }
 
