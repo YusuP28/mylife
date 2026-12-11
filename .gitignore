@@ -73,3 +73,5 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 graphify-out/
+
+build.log

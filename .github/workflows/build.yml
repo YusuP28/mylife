@@ -91,9 +91,9 @@ jobs:
       - name: Build APK (split ABI - default)
         if: github.event_name != 'pull_request'
         run: |
-          flutter build apk --split-per-abi --release --target-platform android-arm64
-          exit_code=${PIPESTATUS[0]}
-          exit $exit_code
+          set -o pipefail
+          flutter build apk --split-per-abi --release --target-platform android-arm64 2>&1 | tee build.log
+          exit ${PIPESTATUS[0]}
 
       - name: Upload build log
         if: failure()
